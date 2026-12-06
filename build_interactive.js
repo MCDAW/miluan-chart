@@ -308,9 +308,9 @@ const html = `<!DOCTYPE html>
     <div class="controls">
       <input id="q" type="search" placeholder="搜索装备/材料名（如：弩炮、魔龙枪、卷轴）" />
       <button class="btn active" data-kind="all">全部 (<span id="cntAll">0</span>)</button>
-      <button class="btn" data-kind="antique">古董 (22)</button>
-      <button class="btn" data-kind="shop">商店大件 (44)</button>
-      <button class="btn" data-kind="mid">中间件 (52)</button>
+      <button class="btn" data-kind="antique">古董 (<span id="cntAntique">0</span>)</button>
+      <button class="btn" data-kind="shop">商店大件 (<span id="cntShop">0</span>)</button>
+      <button class="btn" data-kind="mid">中间件 (<span id="cntMid">0</span>)</button>
       <button class="btn blue" id="toggleHero">按英雄筛选</button>
       <button class="btn blue" id="toggleComp">按散件反查</button>
       <button class="btn" id="toggleExpand">展开底层拆解: 开</button>
@@ -389,7 +389,15 @@ function getDeps(id, visited = new Set()) {
 Object.keys(items).forEach(id => getDeps(id));
 
 const craftables = Object.values(items).filter(it => it.recipe);
+const NEW_7030 = new Set([
+  'item_dc_apex', 'item_dc_arcanists_armor', 'item_dc_vermillion_robe',
+  'item_dc_vindicators_axe', 'item_starforge', 'item_meteor_hammer',
+  'dawnbreaker', 'bex'
+]);
 document.getElementById('cntAll').textContent = craftables.length;
+document.getElementById('cntAntique').textContent = craftables.filter(it => it.kind === 'antique').length;
+document.getElementById('cntShop').textContent = craftables.filter(it => it.kind === 'item' && it.inPool).length;
+document.getElementById('cntMid').textContent = craftables.filter(it => it.kind === 'item' && !it.inPool).length;
 
 function fmt(n) { return n ? Number(n).toLocaleString('en-US') : '0'; }
 function esc(s) {
@@ -401,7 +409,7 @@ function renderHeroes() {
   box.innerHTML = heroes.map(h =>
     '<button class="h-chip ' + (state.heroId === h.id ? 'active' : '') + '" data-hid="' + h.id + '">' +
       '<img src="' + (icons[h.icon] || '') + '" alt="" />' +
-      '<span>' + esc(h.name) + '</span>' +
+      '<span>' + esc(h.name) + (NEW_7030.has(h.id) ? ' <b style="color:#fbbf24;font-size:10px">NEW</b>' : '') + '</span>' +
     '</button>'
   ).join('');
   box.querySelectorAll('[data-hid]').forEach(el => {
@@ -533,7 +541,9 @@ function renderGrid() {
       '<div class="card-head" data-detail="' + it.id + '">' +
         '<div class="head-left">' +
           '<div class="main-ic"><img src="' + (icons[it.icon] || '') + '" alt="" /></div>' +
-          '<div><div class="title">' + esc(it.name) + '<span class="en">' + esc(it.nameEn) + '</span></div>' +
+          '<div><div class="title">' + esc(it.name) +
+          (NEW_7030.has(it.id) ? ' <span style="font-size:10px;background:rgba(251,191,36,0.2);color:#fbbf24;border:1px solid rgba(251,191,36,0.45);padding:0 5px;border-radius:4px;vertical-align:middle">7030新</span>' : '') +
+          '<span class="en">' + esc(it.nameEn) + '</span></div>' +
           '<div class="stats">' + stats + '</div></div>' +
         '</div>' +
         '<div><div class="gold">🪙 ' + fmt(it.totalCost) + '</div><div class="tag">' + kindLabel + '</div></div>' +

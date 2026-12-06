@@ -94,19 +94,19 @@ function collectSubRecipes(rootId) {
   return result;
 }
 
-// Categorize antiques cleanly
+// Categorize antiques cleanly (25 items in v7030)
 const ANTIQUE_GROUPS = [
   {
     title: '🥾 鞋类与机动（3件）',
     ids: ['item_dc_force_boots', 'item_treads_of_ermacor', 'item_slippers_of_the_abyss']
   },
   {
-    title: '⚔️ 物理输出与暴击攻速（10件）',
+    title: '⚔️ 物理输出与暴击攻速（11件）',
     ids: [
       'item_dc_minotaur_horn', 'item_dc_khanda', 'item_dc_paladin_sword',
       'item_dc_princes_knife', 'item_dc_havoc_hammer', 'item_dc_elven_tunic',
-      'item_watchers_gaze', 'item_dc_ballista', 'item_dc_penta_edged_sword',
-      'item_dc_trident'
+      'item_watchers_gaze', 'item_dc_vindicators_axe', 'item_dc_ballista',
+      'item_dc_penta_edged_sword', 'item_dc_trident'
     ]
   },
   {
@@ -118,8 +118,11 @@ const ANTIQUE_GROUPS = [
     ]
   },
   {
-    title: '🛡️ 过渡与生存属性（2件）',
-    ids: ['item_dc_vambrace', 'item_dc_giants_ring']
+    title: '🛡️ 生存防御与全能属性（4件）',
+    ids: [
+      'item_dc_giants_ring', 'item_dc_apex',
+      'item_dc_arcanists_armor', 'item_dc_vermillion_robe'
+    ]
   }
 ];
 
@@ -613,7 +616,7 @@ function buildPosterHtml(title, subtitle, bodyHtml) {
       <div class="sub">${esc(subtitle)}</div>
     </div>
     <div class="legend">
-      <span class="lg-dot"><i style="background:#e0a938"></i>古董(22)</span>
+      <span class="lg-dot"><i style="background:#e0a938"></i>古董(25)</span>
       <span class="lg-dot"><i style="background:#4da6ff"></i>商店大件</span>
       <span class="lg-dot"><i style="background:#94a3b8"></i>中间件</span>
       <span class="lg-dot"><i style="background:#475569"></i>基础散件</span>
@@ -629,6 +632,15 @@ function buildPosterHtml(title, subtitle, bodyHtml) {
 </html>`;
 }
 
+// Verify all antiques are included
+const usedAntiques = new Set(ANTIQUE_GROUPS.flatMap(g => g.ids));
+const expectedAntiques = Object.values(items).filter(x => x.kind === 'antique').map(x => x.id);
+const missingAntiques = expectedAntiques.filter(id => !usedAntiques.has(id));
+if (missingAntiques.length) {
+  console.error('MISSING ANTIQUES:', missingAntiques);
+  process.exit(1);
+}
+
 // 1. Build Antiques Poster
 let antiquesBody = '';
 for (const grp of ANTIQUE_GROUPS) {
@@ -636,8 +648,8 @@ for (const grp of ANTIQUE_GROUPS) {
   antiquesBody += `<div class="grid-2">${grp.ids.map(renderAntiqueCard).join('')}</div>`;
 }
 const posterAntiquesHtml = buildPosterHtml(
-  'DOTA2 迷乱奇境 · 古董合成全图鉴（22件）',
-  '含全部22件古董的完整合成公式、卷轴价格、可选配方及底层散件拆解（使用游戏内原版装备图标）',
+  `DOTA2 迷乱奇境 · 古董合成全图鉴（${expectedAntiques.length}件）`,
+  `含全部${expectedAntiques.length}件古董的完整合成公式、卷轴价格、可选配方及底层散件拆解（使用游戏内原版装备图标）`,
   antiquesBody
 );
 fs.writeFileSync(path.join(OUT_DIR, 'poster_antiques.html'), posterAntiquesHtml, 'utf8');
@@ -645,28 +657,27 @@ fs.writeFileSync(path.join(OUT_DIR, 'poster_antiques.html'), posterAntiquesHtml,
 // 2. Build Shop Items + Key Intermediates Poster
 const SHOP_GROUPS = [
   {
-    title: '🥾 鞋类与团队光环（7件）',
+    title: '🥾 鞋类与团队光环（5件）',
     ids: [
-      'item_dc_boots_of_bearing', 'item_guardian_greaves', 'item_莫尔迪基安_placeholder',
-      'item_crimson_guard', 'item_pipe', 'item_assault', 'item_ristuls_devotion'
-    ].map(x => x === 'item_莫尔迪基安_placeholder' ? 'item_berserkers_sabatons' : x)
+      'item_dc_boots_of_bearing', 'item_guardian_greaves', 'item_berserkers_sabatons',
+      'item_assault', 'item_ristuls_devotion'
+    ]
   },
   {
-    title: '⚔️ 物理输出与暴击攻速（16件）',
+    title: '⚔️ 物理输出与暴击攻速（11件）',
     ids: [
-      'item_bracer', 'item_wraith_band', 'item_falcon_blade', 'item_desolator',
-      'item_bfury', 'item_sange_and_yasha', 'item_manta', 'item_radiance',
+      'item_bfury', 'item_sange_and_yasha', 'item_manta',
       'item_butterfly', 'item_monkey_king_bar', 'item_greater_crit', 'item_mjollnir',
       'item_harpoon', 'item_hydras_breath', 'item_satanic', 'item_swift_blink'
     ]
   },
   {
-    title: '🔮 法系施法与功能控制（14件）',
+    title: '🔮 法系施法与功能控制（13件）',
     ids: [
-      'item_null_talisman', 'item_consecrated_wraps', 'item_hurricane_pike', 'item_gungir',
-      'item_bloodstone', 'item_crellas_crozier', 'item_refresher', 'item_octarine_core',
-      'item_ethereal_blade', 'item_caduceus', 'item_devastator', 'item_bloodthorn',
-      'item_wind_waker', 'item_arcane_blink'
+      'item_hurricane_pike', 'item_gungir', 'item_bloodstone', 'item_crellas_crozier',
+      'item_refresher', 'item_octarine_core', 'item_ethereal_blade', 'item_caduceus',
+      'item_devastator', 'item_starforge', 'item_bloodthorn', 'item_wind_waker',
+      'item_arcane_blink'
     ]
   },
   {
@@ -751,8 +762,11 @@ for (const grp of SHOP_GROUPS) {
   shopBody += `<div class="grid-3">${grp.ids.map(id => renderCompactCard(id, 'shop-card')).join('')}</div>`;
 }
 
-// Key intermediate recipes section
+// Key intermediate recipes section (all meaningful intermediates + relocated components)
 const MID_IDS = [
+  'item_dc_vambrace', 'item_bracer', 'item_wraith_band', 'item_null_talisman',
+  'item_falcon_blade', 'item_consecrated_wraps', 'item_desolator', 'item_crimson_guard',
+  'item_pipe', 'item_radiance', 'item_meteor_hammer',
   'item_power_treads', 'item_phase_boots', 'item_arcane_boots', 'item_dc_tranquil_boots',
   'item_sange', 'item_yasha', 'item_kaya', 'item_dragon_lance',
   'item_aether_lens', 'item_force_staff', 'item_pers', 'item_soul_booster',
@@ -763,14 +777,16 @@ const MID_IDS = [
   'item_glimmer_cape', 'item_solar_crest', 'item_pavise', 'item_cyclone',
   'item_rod_of_atos', 'item_phylactery', 'item_echo_sabre', 'item_specialists_array',
   'item_vampire_fangs', 'item_pelt_of_the_old_wolf', 'item_broom_handle',
-  'item_dc_enchanted_quiver', 'item_dc_keen_optic', 'item_dc_fairy_trinket', 'item_dc_quickening_charm'
+  'item_dc_enchanted_quiver', 'item_dc_keen_optic', 'item_dc_fairy_trinket', 'item_dc_quickening_charm',
+  'item_dagon', 'item_necronomicon'
 ];
-shopBody += `<div class="sec-head">🔧 常用合成中间件速查（${MID_IDS.length}件过渡装备）</div>`;
+shopBody += `<div class="sec-head">🔧 常用合成中间件与组件速查（${MID_IDS.length}件过渡装备）</div>`;
 shopBody += `<div class="grid-3">${MID_IDS.map(id => renderCompactCard(id, 'mid-card')).join('')}</div>`;
 
+const totalShopPoster = expectedShop.length + MID_IDS.length;
 const posterShopHtml = buildPosterHtml(
-  'DOTA2 迷乱奇境 · 商店大件与中间件合成表（87件）',
-  '包含全部44件英雄池可合成商店大件 + 43件常用过渡中间件的图标配方与拆解',
+  `DOTA2 迷乱奇境 · 商店大件与中间件合成表（${totalShopPoster}件）`,
+  `包含全部${expectedShop.length}件英雄池可合成商店大件 + ${MID_IDS.length}件过渡中间件的图标配方与拆解`,
   shopBody
 );
 fs.writeFileSync(path.join(OUT_DIR, 'poster_shop.html'), posterShopHtml, 'utf8');
